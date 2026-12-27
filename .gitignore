@@ -1,0 +1,10 @@
+raw/
+node_modules/
+.venv/
+.npm/
+.uv-cache/
+__pycache__/
+.DS_Store
+.claude/
+goal.txt
+TASK.md

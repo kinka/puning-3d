@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>普宁 · 三维城市图集</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head><body>
+<canvas id="map" aria-label="普宁市三维地图"></canvas>
+<header class="card"><small>广东　/　揭阳　　445281</small><h1>普宁 <span>三维城市图集</span></h1><div id="status">正在读取本地模型…</div></header>
+<nav class="card"><button data-place="city">全市</button><button data-place="urban">普宁城区</button><button data-place="qilin">麒麟镇</button><button data-place="pending">前洋村 <em>位置待确认</em></button></nav>
+<section class="card" id="layers"><small>图层　/　1×</small><label><input type="checkbox" checked id="land">地形</label><label><input type="checkbox" checked id="road">道路</label><label><input type="checkbox" checked id="water">水系</label><label><input type="checkbox" checked id="building">建筑</label><label title="没有高度的 OSM 补充轮廓按 6 m 拉伸"><input type="checkbox" checked id="estimated">含示意高度</label></section>
+<aside id="tools" class="card"><button id="north" title="正北朝上">N<i>▲</i></button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="tilt" title="切换俯视和斜视">俯视</button></aside>
+<div id="notice" class="card" hidden>前洋村位置待确认 · 此处仅展示后山村一带，不标注前洋村点位。</div>
+<div id="pins"></div><div id="scale"></div>
+<article class="card"><small id="period">基准模型　/　约 2019</small><div><b id="count">—</b>　栋　<span id="region">市域合计</span></div><div id="detail">GBA 高度为估算值 · 远景以点表示</div></article>
+<div id="swipe" hidden><div id="divider"></div><input id="split" type="range" min="0" max="100" value="50" aria-label="滑动年代分界"></div>
+<section id="history" class="card" hidden>
+<div id="years"></div><div id="options"><label><input type="checkbox" id="compare">滑动对比</label><span id="pair" hidden>左 <select aria-label="左侧年代" id="leftYear"></select>　<span id="leftCount"></span>　｜　右 <span id="rightYear"></span></span><span id="hint">选择年代查看推断存量</span></div>
+<div id="method" hidden>GHSL 100 m · 质心格建成面积首次达到 2020 的一半且 ≥100 m² 后保留。<br>沿用基准轮廓、高度与路网，无法识别拆建；仅为推断，不是历史测绘。</div>
+</section>
+<footer>© OpenStreetMap contributors · ODbL　/　Copernicus DEM GLO-30　/　GBA · Zhu 等 · CC BY-NC 4.0　/　GHSL · EC JRC · CC BY 4.0<span>拖动平移　右键旋转 / 倾斜　滚轮缩放</span></footer>
+<script type="module" src="app.js"></script></body></html>
