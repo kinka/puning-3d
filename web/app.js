@@ -26,6 +26,40 @@ function zAt(x,y){
 }
 const layers={land:true,water:true,road:true,building:true};
 const flags={value:new T.Vector3(1,1,1)};
+// 两侧共用同一地形和相机；每次 draw 仅切换纹理及标记，不改体块索引。
+const overlays={photo:{value:null},zones:{value:null},extent:{value:new T.Vector4(0,0,1,1)},show:{value:new T.Vector3()}};
+const maps=new Map();
+let summary,fetching=0,photosOnly=false;
+function requestLayer(name){
+  if(maps.has(name))return;
+  maps.set(name,null);fetching++;
+  const url=dir+'observations/'+name;
+  const task=name.endsWith('.json')?load('observations/'+name):new T.TextureLoader().loadAsync(url);
+  task.then(resource=>{
+    if(name==='summary.json'){
+      summary=resource;
+      const [a,b,c,d]=summary.bounds;
+      overlays.extent.value.set(a-m.origin[0],b-m.origin[1],c-a,d-b);
+      $('#gapInfo').textContent=`约 2019 · ${num(summary.gapHa)} 公顷`;
+    }else if(name.endsWith('.webp')){
+      resource.colorSpace=T.SRGBColorSpace;resource.anisotropy=4;
+    }else{
+      resource.magFilter=T.NearestFilter;resource.minFilter=T.NearestFilter;resource.generateMipmaps=false;
+    }
+    maps.set(name,resource);
+  }).catch(e=>{console.error(e);$('#dates').textContent='本地观测文件加载失败'}).finally(()=>{fetching--;dirty=true});
+}
+function overlay(i){
+  const current=i===latest,photo=$('#image').checked&&i>=all;
+  const gap=$('#gap').checked&&i>=all&&!photosOnly;
+  const change=current&&$('#change').checked&&!photosOnly;
+  const key=current?'2026.webp':'2019.webp';
+  if(current||photo||gap)requestLayer('summary.json');
+  if(photo)requestLayer(key);
+  if(gap||(change&&summary?.approved))requestLayer('zones.png');
+  overlays.photo.value=maps.get(key)||null;overlays.zones.value=maps.get('zones.png')||null;
+  overlays.show.value.set(+(photo&&!!maps.get(key)&&!!summary),+(gap&&!!maps.get('zones.png')&&!!summary),+(change&&!!summary?.approved&&!!maps.get('zones.png')));
+}
 const palette=['#b9cfaf','#98bb9b','#709e84','#477d6e','#355f57'].map(c=>new T.Color(c));
 const color=new T.Color();
 // 道路、水面和河道写入独立通道，逐片元贴在同一个三角网上。
@@ -61,12 +95,18 @@ const land=m.terrain.map(t=>{
   const tex={value:texture(t,384)};
   const mat=new T.MeshLambertMaterial({vertexColors:true});
   mat.onBeforeCompile=shader=>{
-    shader.uniforms.maskTex=tex;shader.uniforms.flags=flags;
-    shader.vertexShader='varying vec2 st;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nst=uv;');
-    shader.fragmentShader='uniform sampler2D maskTex;uniform vec3 flags;varying vec2 st;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    Object.assign(shader.uniforms,overlays,{maskTex:tex,flags});
+    shader.vertexShader='uniform vec4 extent;varying vec2 st,orthoUV;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nst=uv;orthoUV=(position.xy-extent.xy)/extent.zw;');
+    shader.fragmentShader='uniform sampler2D maskTex,photo,zones;uniform vec3 flags,show;varying vec2 st,orthoUV;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','if(show.x>.5)outgoingLight=diffuseColor.rgb;\n#include <opaque_fragment>').replace('#include <color_fragment>',`#include <color_fragment>
       vec3 ink=texture2D(maskTex,st).rgb;
       float r=ink.r*flags.y, mainRoad=ink.b*flags.y, w=ink.g*flags.z;
-      if(flags.x<0.5 && max(max(r,mainRoad),w)<0.22) discard;
+      float zone=show.y+show.z>.5?texture2D(zones,orthoUV).r:0.;
+      bool missing=show.y>.5 && zone>.25 && zone<.75;
+      bool added=show.z>.5 && zone>.75;
+      if(flags.x+show.x<0.5 && !missing && !added && max(max(r,mainRoad),w)<0.22) discard;
+      if(show.x>.5)diffuseColor.rgb=texture2D(photo,orthoUV).rgb;
+      if(missing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0,.212,.565),.74);
+      if(added)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.02,.22),.91);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.042,.35,.63),min(1.,w*1.5));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.96,.91,.77),min(1.,r*1.35));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.46,.135),min(1.,mainRoad*1.45));`);
@@ -88,27 +128,68 @@ const illustrative=new Set(m.illustrative);
 const {years}=m.pilot?{years:[]}:await load('years.json');
 const epoch=m.pilot?new Uint8Array(m.count):new Uint8Array(await load('epoch.bin'));
 if(epoch.length!==m.count)throw Error('年代索引与模型不一致');
-const all=years.length;
+const all=years.length,latest=all+1,labels=[...years,'基准',2026];
 let version=0,year=all;
 function choose(i){
+  if(i===latest&&year!==latest)$('#image').checked=true;
   year=i;
   const compare=$('#compare').checked;
   for(const [j,b] of [...$('#years').children].entries())b.classList.toggle('active',i===j);
   $('#swipe').hidden=$('#pair').hidden=!compare;$('#hint').hidden=compare;
-  $('#method').hidden=!compare&&i===all;
-  $('#rightYear').textContent=years[i]||'基准';
-  $('#period').textContent=i===all?'基准模型　/　约 2019':years[i]+'　/　推断存量';
+  $('#rightYear').textContent=labels[i];
+  $('#period').textContent=i===latest?'2026　/　基准体块':i===all?'基准模型　/　约 2019':years[i]+'　/　推断存量';
   dirty=true;
 }
+function describe(left){
+  const sides=[left,year],current=sides.includes(latest),modern=sides.some(i=>i>=all);
+  $('#image').disabled=$('#gap').disabled=!modern||photosOnly;
+  $('#method').hidden=!sides.some(i=>i>=0&&i<all);
+  $('#explain').hidden=!current;
+  $('#changeLabel').hidden=!current||photosOnly||!summary?.approved;
+  $('#changeInfo').hidden=!current||photosOnly;
+  $('#example').hidden=year!==latest||photosOnly||!summary?.example;
+  if(summary){
+    const ranges=[];
+    for(const [i,y] of [[all,2019],[latest,2026]])if(sides.includes(i)){
+      const ds=Object.keys(summary.observations[y]).filter(k=>k!=='noData'&&summary.observations[y][k]).sort();
+      ranges.push(`${ds[0]} 至 ${ds.at(-1).slice(5)}`);
+    }
+    $('#dates').textContent=$('#image').checked?ranges.join('\n'):'';
+    $('#changeInfo').textContent=summary.approved?`${num(summary.changeHa)} 公顷 · ${num(summary.patches)} 斑块`:'精度不足 · 不展示变化层';
+    $('#explain').textContent=photosOnly?'左 2019 · 右 2026　同季真彩观测，已隐藏模型及专题层。':
+      `2026 = 基准体块${summary.approved?' + 疑似新增斑块':' + 影像（变化层未达标）'}。与历史口径不同，不可相减计新增建筑。`;
+  }
+}
 if(!m.pilot){
-  $('#history').hidden=false;
-  [...years,'基准'].forEach((yr,i)=>{
+  $('#history').hidden=$('#observations').hidden=false;
+  labels.forEach((yr,i)=>{
     const b=document.createElement('button');b.dataset.year=yr;b.textContent=yr;b.onclick=()=>choose(i);
-    $('#years').append(b);$('#leftYear').add(new Option(yr,i));
+    $('#years').append(b);$('#leftYear').add(new Option(i===all?'基准 2019':yr,i));
   });
-  $('#years').lastChild.classList.add('active');
+  $('#years').children[all].classList.add('active');
   $('#compare').onchange=()=>choose(year===all&&$('#compare').checked?all-1:year);
   $('#leftYear').onchange=$('#split').oninput=()=>dirty=true;
+  for(const id of ['image','gap','change'])$('#'+id).onchange=()=>dirty=true;
+  $('#example').onclick=()=>{
+    const [x,y]=summary.example.map((v,j)=>v-m.origin[j]);
+    m.places.example=[x,y,zAt(x,y),1150];
+    $('#compare').checked=false;$('#change').checked=true;choose(latest);go('example');
+  };
+  let saved;
+  $('#photos').onclick=()=>{
+    photosOnly=!photosOnly;
+    if(photosOnly){
+      saved={year,left:$('#leftYear').value,compare:$('#compare').checked,image:$('#image').checked,tilt:view.tilt,split:$('#split').value};
+      $('#compare').checked=$('#image').checked=true;$('#leftYear').value=all;$('#split').value=50;
+      manual();view.tilt=.001;choose(latest);
+    }else{
+      $('#compare').checked=saved.compare;$('#leftYear').value=saved.left;$('#split').value=saved.split;
+      manual();view.tilt=saved.tilt;choose(saved.year);$('#image').checked=saved.image;
+    }
+    document.body.classList.toggle('photos',photosOnly);
+    for(const el of document.querySelectorAll('#layers input,#years button,#compare,#leftYear'))el.disabled=photosOnly;
+    $('#photos').setAttribute('aria-pressed',photosOnly);$('#photos').textContent=photosOnly?'返回模型':'2019 / 2026 纯影像';
+  };
 }
 // 按首次达标期排列索引，滑动分屏只调整 drawRange，不复制网格。
 function filter(c,i){
@@ -207,21 +288,23 @@ function render(time){
   const width=Math.max(550,d*.94);
   sun.position.set(x-width,y+width*.65,z+width*1.45);sun.target.position.set(x,y,z);
   Object.assign(sun.shadow.camera,{left:-width,right:width,bottom:-width,top:width,near:.5,far:width*4});sun.shadow.camera.updateProjectionMatrix();
-  renderer.shadowMap.enabled=near&&layers.building;
-  flags.value.set(+layers.land,+layers.road,+layers.water);
+  const bodies=layers.building&&!photosOnly;
+  renderer.shadowMap.enabled=near&&bodies;
+  flags.value.set(+layers.land,+(layers.road&&!photosOnly),+(layers.water&&!photosOnly));
   for(const {t,tex,mesh} of land){
-    mesh.visible=layers.land||layers.road||layers.water;
+    mesh.visible=layers.land||layers.road||layers.water||$('#image').checked||$('#gap').checked||$('#change').checked;
     const res=near&&Math.hypot(x-t.x-1920,y-t.y-1920)<3000+1.35*d&&d<3800?2048:384;
     if(!flight&&!drag&&time-lastMove>150&&tex.value.image.width!==res){tex.value.dispose();tex.value=texture(t,res)}
   }
   function draw(i){
+    overlay(i);
     let meshes=0,represented=0,previous=0;
     for(const c of chunks.values()){
-      filter(c,i);
+      filter(c,Math.min(i,all));
       const full=near&&Math.hypot(x-c.xy[0],y-c.xy[1])<1500+2*d;
-      if(full&&!flight&&!c.mesh&&!c.loading&&layers.building)detail(c);
-      if(c.mesh){c.mesh.visible=layers.building&&full;if(c.mesh.visible)meshes+=c.n}
-      c.points.visible=layers.building&&!(full&&c.mesh);
+      if(full&&!flight&&!c.mesh&&!c.loading&&bodies)detail(c);
+      if(c.mesh){c.mesh.visible=bodies&&full;if(c.mesh.visible)meshes+=c.n}
+      c.points.visible=bodies&&!(full&&c.mesh);
       if(c.mesh?.visible||c.points.visible){represented+=c.n;if(i>0)previous+=c.totals[i-1]}
     }
     renderer.render(scene,camera);
@@ -234,21 +317,22 @@ function render(time){
     $('#divider').style.left=cut+'px';
     renderer.setScissorTest(true);renderer.setScissor(0,0,cut,innerHeight);
     leftCount=draw(Number($('#leftYear').value)).represented;
-    $('#leftCount').textContent=num(leftCount)+' 栋';
+    $('#leftCount').textContent=num(leftCount)+' 个体块';
     renderer.setScissor(cut,0,innerWidth-cut,innerHeight);
   }
   const {meshes,represented,previous}=draw(year);
   renderer.setScissorTest(false);frames++;
   $('#count').textContent=num(represented);
   $('#region').textContent=(compare?'右侧 · ':'')+(m.pilot?'麒麟试区':'市域合计');
-  $('#detail').textContent=year===all?'GBA 高度估算 · 远景为点':year===0?'首期存量 · 非当年新增':`较 ${years[year-1]} 推断新增 ${num(represented-previous)} 栋`;
-  window.comparison={year:years[year],leftCount};
+  $('#detail').textContent=year===latest?'非 2026 逐栋普查 · 斑块不计入':year===all?'GBA 高度估算 · 远景为点':year===0?'首期存量 · 非当年新增':`较 ${years[year-1]} 推断新增 ${num(represented-previous)} 个体块`;
+  if(!m.pilot)describe(compare?Number($('#leftYear').value):-1);
+  window.comparison={year:labels[year],leftCount,photosOnly,overlay:overlays.show.value.toArray()};
   for(const [b,p,village] of pins){const v=p.clone().project(camera);b.hidden=(village?d>12000:d<33000)||Math.abs(v.x)>.8||Math.abs(v.y)>.7;b.style.left=(v.x+1)*50+'%';b.style.top=(1-v.y)*50+'%'}
   $('#north i').style.transform=`rotate(${angle}rad)`;$('#tilt').textContent=tilt>.2?'俯视':'斜视';
   const unit=d*.768/innerHeight,scale=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000].filter(n=>n/unit<145).at(-1)||10;
   $('#scale').style.width=scale/unit+'px';$('#scale').textContent=scale>=1000?scale/1000+' km':scale+' m';
-  $('#status').textContent=(m.pilot?'麒麟试区':m.area.toFixed(1)+' km²')+'　·　'+(loading?'加载中':near?num(meshes)+' 栋近景':'市域总览');
-  window.atlas={view:{...view},place,layers:{...layers},represented,meshes,frames,ready:!flight&&!loading,triangles:renderer.info.render.triangles};
+  $('#status').textContent=(m.pilot?'麒麟试区':m.area.toFixed(1)+' km²')+'　·　'+(loading||fetching?'加载中':photosOnly?'真彩影像':near?num(meshes)+' 个近景体块':'市域总览');
+  window.atlas={view:{...view},place,layers:{...layers},represented,meshes,frames,ready:!flight&&!loading&&!fetching,triangles:renderer.info.render.triangles};
 }
 function tick(time){if(dirty||flight||time-lastMove<220){dirty=false;render(time)}requestAnimationFrame(tick)}
 requestAnimationFrame(tick);

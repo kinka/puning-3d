@@ -11,6 +11,21 @@
 - 前洋村位置仅作文本核对：[普宁市行政区划](https://zh.wikipedia.org/wiki/普宁市行政区划)、[后山村邮编地名页](https://www.azcodepostal.com/chn/place-guangdong-jieyang-puning-qilin-houshan/)。未将这些网页坐标导入模型，未采用 GCJ-02 或 BD-09。
 - JS 使用 Three.js 0.174.0（MIT，`web/three.LICENSE`），浏览器驱动 Playwright Core、PNG 像素检查 pngjs 仅供验收。Python 依赖锁在 `requirements.txt`，Node 锁在 `package-lock.json`。
 
+## 二期观测与派生数据（2026-12-28）
+
+**Contains modified Copernicus Sentinel data (2019, 2026)**。ESA / EU Copernicus Sentinel-2 MSI L2A 正射地表反射率，[Copernicus 开放使用条款](https://dataspace.copernicus.eu/terms-and-conditions)，[AWS Sentinel-2 COG](https://registry.opendata.aws/sentinel-2-l2a-cogs/)，经 [Earth Search STAC](https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a) 查询。加工包括去云、合成、统一拉伸、裁剪、分类和判读图板；并非官方变化产品。GBA 的非商业许可仍适用于组合成果。
+
+**查询与下载**：`scripts/sentinel.py` 中 `catalogue()` 对 2019、2026 分别查询 `sentinel-2-l2a`，bbox `115.72,23.09,116.36,23.54`，当年 09-01 至 12-27 UTC，返回 190 和 121 条（含重处理版本）。复跑默认使用已固定 [18 个景号及逐波段 COG URL](scripts/scenes.json)，不重选版本。用 `.venv/bin/python scripts/sentinel.py fetch` 通过 `/vsicurl/` 请求窗口，最多 3 个并发任务，失败退避，本地 `raw/s2/` 缓存。MGRS 覆盖存在重叠：将真实市界沿 E405000 / N2595000 分片消重后，西北分片无市内像元；50QLL、50QML、50QMM 足以覆盖，不再重复取 50QLM。
+
+| 年 | 实际参与真彩合成日期 → 市域像元数 |
+|---|---|
+| 2019 | 10-04 → 506,914；11-08 → 13,341,068；11-18 → 2,291,971 |
+| 2026 | 10-07 → 1,879,368；11-01 → 8,960,156；11-11 → 461,687；11-21 → 4,838,742 |
+
+每个分区每年 3 景。RGB B04/B03/B02、NIR B08 为 10 m；B11、SCL 为 20 m，按最近邻对应到 10 m，不增加真实分辨率。使用 `earthsearch:boa_offset_applied=true` 的已校正 COG，DN 约为反射率 × 10000，不重复减 1000。SCL 排除云影 3、云及卷云 8–10、雪 11，并向外扩一格；0、1 无效。优先 2/4/5/6 且五波段均有效，取与波段中值光谱 L1 距离最近的**同日实测像元**，两景等距按清单优先。没有可靠观测时只为显示保留避开云及阴影缓冲的 SCL 7 未分类像元（2019 年 53,270 格、2026 年 1,221 格），不纳入变化证据。两期各覆盖 16,139,953 个市内格心，未用跨年补洞；不保证消除所有薄雾、阴影或农时差异。两期相同 RGB 拉伸，WebP 只用于展示，判读与检测使用合成前后未压缩值。
+
+EPSG:32650，左上角 (369000,2603000)，10 m × 10 m，6500 列 × 4900 行，原点与地形一致。`raw/source{年}.npy` 的正整数按该年实际日期升序从 1 编号；`raw/support{年}.npy` 为可用、植被、硬质、水体观测次数。`web/data/observations/` 下两个 WebP、`zones.png`（0 空、128 旧建成缺口、255 已达标新增候选）、`summary.json`（绝对边界、取用日期、统计与最大斑块示例点），共 12,593,592 B。影像和专题数据按开关和对比侧延迟读取；默认基准不下载它们。每格 0.01 公顷，平面统计，不计算为体块。
+
 ## 在项目根目录复跑
 
 已有数据直接 `./serve.sh`，Node 22，Chrome 支持 WebGL2；服务只绑定 127.0.0.1。重建才需要以下命令（已有原始缓存会复用，缺件才下载；从原始数据重算时保持同一套快照）。
@@ -29,7 +44,17 @@ cp node_modules/three/LICENSE web/three.LICENSE
 .venv/bin/python scripts/build.py
 .venv/bin/python scripts/audit.py
 .venv/bin/python scripts/history.py
+# 二期依赖上一期的市界、GHSL 2020 窗口和 web/data 基准块
+.venv/bin/python scripts/sentinel.py fetch
+.venv/bin/python scripts/composite.py
+.venv/bin/python scripts/patches.py
+.venv/bin/python scripts/review.py sample --first
+.venv/bin/python scripts/review.py score --first
+.venv/bin/python scripts/review.py sample
+.venv/bin/python scripts/review.py score
 node scripts/verify.mjs
 ```
+
+只验收已提交版本无需下载遥感数据。新克隆先 `mkdir -p raw`、`npm ci --cache .npm --no-audit --no-fund`，确保本机装有 Google Chrome。复跑以相同源快照为准，`scripts/review.py sample` 根据种子重建图板，`score` 读取已独立填写的 `visual.csv`，**不能自动产生目视标签**。若源几何更新，需另存旧缓存、重新栅格化 `raw/foot.npy`；若样本或候选掩膜哈希不符，脚本中止，应另存原判读并重新抽样、逐点判读，不得套用旧标签。
 
 `build.py` 统一投影 EPSG:32650，减去东 402000、北 2580000 m 局部原点；XYZ 向东、北、上，垂直倍率 1。道路与水系源几何裁界后在地形分块上绘入独立通道；线宽按道路级别、水道类别符号化，缩放时设最小像素宽，不是实测宽度。`web/data/model.json` 含地形块、线面、统计和机位；`dem.bin` 浮点格网、`terrain.bin` 内格掩码及边缘三角形；`points.bin` 每栋 5 个 float32（质心 XY、顶高、建筑高、面积），`records.json` 记录源键、质心、建筑高、基面和来源。`b*.json` 为近景屋面三角索引与贴地墙环。`epoch.bin` 按相同序号存首次达到期 0–4，255 未达，`years.json` 为同序汇总。修改建筑数据后应同步重建年代和抽检。

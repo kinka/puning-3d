@@ -2,15 +2,27 @@
 <canvas id="map" aria-label="普宁市三维地图"></canvas>
 <header class="card"><small>广东　/　揭阳　　445281</small><h1>普宁 <span>三维城市图集</span></h1><div id="status">正在读取本地模型…</div></header>
 <nav class="card"><button data-place="city">全市</button><button data-place="urban">普宁城区</button><button data-place="qilin">麒麟镇</button><button data-place="qianyang">前洋村</button></nav>
-<section class="card" id="layers"><small>图层　/　1×</small><label><input type="checkbox" checked id="land">地形</label><label><input type="checkbox" checked id="road">道路</label><label><input type="checkbox" checked id="water">水系</label><label><input type="checkbox" checked id="building">建筑</label><label title="没有高度的 OSM 补充轮廓按 6 m 拉伸"><input type="checkbox" checked id="estimated">含示意高度</label></section>
+<section class="card" id="layers"><small>图层　/　1×</small><label><input type="checkbox" checked id="land">地形</label><label><input type="checkbox" checked id="road">道路</label><label><input type="checkbox" checked id="water">水系</label><label><input type="checkbox" checked id="building">建筑</label><label title="没有高度的 OSM 补充轮廓按 6 m 拉伸"><input type="checkbox" checked id="estimated">含示意高度</label>
+<div id="observations" hidden>
+  <small>卫星观测 · 10 m</small>
+  <label><input type="checkbox" id="image">真彩影像</label>
+  <span id="dates"></span>
+  <label><input type="checkbox" id="gap"><i class="key gap"></i>源数据缺轮廓</label>
+  <span id="gapInfo">约 2019 已建成</span>
+  <label id="changeLabel" hidden><input type="checkbox" id="change" checked><i class="key change"></i>疑似新增斑块</label>
+  <span id="changeInfo"></span>
+  <button id="example" hidden>查看最大斑块 ↗</button>
+  <button id="photos" aria-pressed="false">2019 / 2026 纯影像</button>
+</div></section>
 <aside id="tools" class="card"><button id="north" title="正北朝上">N<i>▲</i></button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="tilt" title="切换俯视和斜视">俯视</button></aside>
-<div id="notice" class="card" hidden>前洋村 · 麒麟镇后山行政村下的自然村，位置经当地人指认。村中密集老房在源数据中缺失，空白处并非空地。</div>
+<div id="notice" class="card" hidden>前洋村 · 麒麟镇后山行政村，位置经当地人指认。老村有房但缺轮廓，可开启蓝色提示或对照两期影像。</div>
 <div id="pins"></div><div id="scale"></div>
-<article class="card"><small id="period">基准模型　/　约 2019</small><div><b id="count">—</b>　栋　<span id="region">市域合计</span></div><div id="detail">GBA 高度为估算值 · 远景以点表示</div></article>
+<article class="card"><small id="period">基准模型　/　约 2019</small><div><b id="count">—</b> 个建筑体块<br><span id="region">市域合计</span></div><div id="detail">GBA 高度为估算值 · 远景以点表示</div></article>
 <div id="swipe" hidden><div id="divider"></div><input id="split" type="range" min="0" max="100" value="50" aria-label="滑动年代分界"></div>
 <section id="history" class="card" hidden>
 <div id="years"></div><div id="options"><label><input type="checkbox" id="compare">滑动对比</label><span id="pair" hidden>左 <select aria-label="左侧年代" id="leftYear"></select>　<span id="leftCount"></span>　｜　右 <span id="rightYear"></span></span><span id="hint">选择年代查看推断存量</span></div>
-<div id="method" hidden>GHSL 100 m · 质心格建成面积首次达到 2020 的一半且 ≥100 m² 后保留。<br>沿用基准轮廓、高度与路网，无法识别拆建；仅为推断，不是历史测绘。</div>
+<div id="method" hidden>GHSL 100 m · 质心格建成面积首次达到 2020 的一半且 ≥100 m² 后保留。<br>各期都受老村缺轮廓影响。高度与路网沿用基准，非历史测绘。</div>
+<div id="explain" hidden></div>
 </section>
-<footer>© OpenStreetMap contributors · ODbL　/　Copernicus DEM GLO-30　/　GBA · Zhu 等 · CC BY-NC 4.0　/　GHSL · EC JRC · CC BY 4.0<span>拖动平移　右键旋转 / 倾斜　滚轮缩放</span></footer>
+<footer>© OpenStreetMap contributors · ODbL　/　Copernicus DEM GLO-30　/　GBA · Zhu 等 · CC BY-NC 4.0　/　GHSL · EC JRC · CC BY 4.0　/　Modified Copernicus Sentinel-2 data 2019, 2026<span>拖动平移　右键旋转 / 倾斜　滚轮缩放</span></footer>
 <script type="module" src="app.js"></script></body></html>
