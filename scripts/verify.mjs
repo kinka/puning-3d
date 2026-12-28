@@ -49,8 +49,8 @@ try{
     await click(`[data-place="${id}"]`);const a=await atlas(),[x,y,z,d]=m.places[id];
     assert.equal(a.place,id);assert(Math.hypot(a.view.x-x,a.view.y-y,a.view.z-z)<.01&&Math.abs(a.view.d-d)<1);
     assert(a.triangles>0&&a.represented===m.count);if(id!=='city')assert(a.meshes>0);
-    if(id==='pending')assert(await p.isVisible('#notice')&&/位置待确认/.test(await p.textContent('#notice')));
-    await shot(id);console.log(`飞行 ${id}：距离 ${d} m，三维 ${a.meshes} 栋，点与面合计 ${a.represented}${id==='pending'?'，位置待确认提示可见':''}`);
+    if(id==='qianyang'){assert(await p.isVisible('#notice')&&/后山行政村/.test(await p.textContent('#notice')));assert(await p.locator('#pins button',{hasText:'前洋村'}).isVisible())}
+    await shot(id);console.log(`飞行 ${id}：距离 ${d} m，三维 ${a.meshes} 栋，点与面合计 ${a.represented}${id==='qianyang'?'，村名标签与说明可见':''}`);
   };
   await fly('city');
   const crop=async()=>PNG.sync.read(await p.screenshot({clip:{x:260,y:140,width:1000,height:580}})).data;
@@ -63,7 +63,7 @@ try{
     console.log(`图层 ${k}：关/开通过，地图中心变化 ${diff} 像素，恢复差 ${residual}`);
   }
   await click('#estimated');assert.equal((await atlas()).represented,m.count-m.illustrative.length);await click('#estimated');console.log(`示意高度单独过滤：${m.illustrative.length} 栋`);
-  for(const id of ['qilin','pending','urban'])await fly(id);
+  for(const id of ['qilin','qianyang','urban'])await fly(id);
   await p.mouse.move(730,450);await p.mouse.down({button:'right'});
   const perf=await p.evaluate(async()=>{
     const canvas=document.querySelector('canvas');const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));

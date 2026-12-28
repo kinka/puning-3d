@@ -162,9 +162,9 @@ let view,flight,dirty=true,place='city',drag,frames=0,lastMove=0;
 const pins=[];
 for(const el of document.querySelectorAll('nav button')){
   const id=el.dataset.place;el.hidden=!m.places[id];el.onclick=()=>go(id);
-  if(!el.hidden&&['urban','qilin'].includes(id)){
+  if(!el.hidden&&['urban','qilin','qianyang'].includes(id)){
     const b=el.cloneNode(true);b.removeAttribute('data-place');b.onclick=el.onclick;$('#pins').append(b);
-    pins.push([b,new T.Vector3(...m.places[id].slice(0,3))]);
+    pins.push([b,new T.Vector3(...m.places[id].slice(0,3)),id==='qianyang']);
   }
 }
 function go(id,instant=false){
@@ -172,7 +172,7 @@ function go(id,instant=false){
   const target={x,y,z,d:id==='city'?d*Math.max(1,1.33/camera.aspect):d,angle:0,tilt:id==='city'?.32:.93};
   if(instant)view=target;else flight={from:{...view},target,start:performance.now()};
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.place===id));
-  $('#notice').hidden=id!=='pending';dirty=true;
+  $('#notice').hidden=id!=='qianyang';dirty=true;
 }
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;dirty=true}
 window.onresize=resize;resize();go(m.pilot?'qilin':'city',true);
@@ -243,7 +243,7 @@ function render(time){
   $('#region').textContent=(compare?'右侧 · ':'')+(m.pilot?'麒麟试区':'市域合计');
   $('#detail').textContent=year===all?'GBA 高度估算 · 远景为点':year===0?'首期存量 · 非当年新增':`较 ${years[year-1]} 推断新增 ${num(represented-previous)} 栋`;
   window.comparison={year:years[year],leftCount};
-  for(const [b,p] of pins){const v=p.clone().project(camera);b.hidden=d<33000||Math.abs(v.x)>.8||Math.abs(v.y)>.7;b.style.left=(v.x+1)*50+'%';b.style.top=(1-v.y)*50+'%'}
+  for(const [b,p,village] of pins){const v=p.clone().project(camera);b.hidden=(village?d>12000:d<33000)||Math.abs(v.x)>.8||Math.abs(v.y)>.7;b.style.left=(v.x+1)*50+'%';b.style.top=(1-v.y)*50+'%'}
   $('#north i').style.transform=`rotate(${angle}rad)`;$('#tilt').textContent=tilt>.2?'俯视':'斜视';
   const unit=d*.768/innerHeight,scale=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000].filter(n=>n/unit<145).at(-1)||10;
   $('#scale').style.width=scale/unit+'px';$('#scale').textContent=scale>=1000?scale/1000+' km':scale+' m';

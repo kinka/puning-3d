@@ -164,7 +164,9 @@ for k,p,h,src in features:
 
 for key,rows in chunks.items():save('b'+key+'.json',rows)
 np.asarray(points,'f').tofile(out/'points.bin');save('records.json',audit)
-places={name:[*nodes[i],float(ground(nodes[i])),dist] for name,i,dist in [('urban',8392818193,920),('qilin',8392818196,1200),('pending',2065804576,2450)] if area.contains(s.Point(nodes[i]))}
+places={name:[*nodes[i],float(ground(nodes[i])),dist] for name,i,dist in [('urban',8392818193,920),('qilin',8392818196,1200)] if area.contains(s.Point(nodes[i]))}
+village=json.loads(Path('scripts/village.json').read_text());vxy=np.array(geo(*village['center_wgs84']))-origin
+if area.contains(s.Point(vxy)):places['qianyang']=[*map(float,vxy),float(ground(vxy)),village['distance']]
 places['city']=[*bounds.mean(axis=0),0,8500 if pilot else 92500]
 meta=dict(places=places,origin=origin.tolist(),lo=lo.tolist(),size=[int(nx),int(ny)],terrain=terrain,stats=counts,area=area.area/1e6,count=len(points),illustrative=[i for i,r in enumerate(audit) if r[-1]=='示意'],chunks={k:len(v) for k,v in chunks.items()},pilot=pilot)
 save('model.json',meta)
