@@ -3,27 +3,53 @@ import {readFileSync,writeFileSync,mkdirSync,statSync,readdirSync} from 'node:fs
 import {resolve} from 'node:path';
 import {chromium} from 'playwright-core';
 import {PNG} from 'pngjs';
+import {gunzipSync} from 'node:zlib';
+import {checkJourney,checkMood,checkNotes,checkSound} from './journey.mjs';
+import {checkMobile} from './mobile.mjs';
 import {serve} from './server.mjs';
 
+// 可选分段并行：core / journey / mood / mobile；不带参数依次全跑。四段合起来等于完整验收。
+const part=process.argv[2]||'all';assert(['all','core','journey','mood','mobile'].includes(part));
+const has=name=>part==='all'||part===name;
 process.env.TMPDIR=resolve('raw');mkdirSync('shots',{recursive:true});
 const json=name=>JSON.parse(readFileSync('web/data/'+name));
 const m=json('model.json'),records=json('records.json');
+const grid=new Int32Array(Uint8Array.from(gunzipSync(readFileSync('web/data/grid.bin'))).buffer);
+const [nx,ny]=m.size;assert.equal(grid.length,nx*ny);
+for(let j=0;j<ny;j++)for(let i=1;i<nx;i++)grid[j*nx+i]+=grid[j*nx+i-1];
+for(let i=nx;i<grid.length;i++)grid[i]+=grid[i-nx];
+let foot=0,vertices=0;
+function checkFoot(r){
+  for(let i=0;i<r.length;i+=3){
+    const x=(r[i]-m.lo[0])/30,y=(r[i+1]-m.lo[1])/30,k=Math.floor(y)*nx+Math.floor(x);
+    const a=x%1,b=y%1,h=Math.max(0,a+b-1);
+    const z=((1-a-b+h)*grid[k]+(a-h)*grid[k+1]+(b-h)*grid[k+nx]+h*grid[k+nx+1])/100;
+    foot=Math.max(foot,Math.abs(z-r[i+2]));vertices++;
+  }
+}
+const centres=gunzipSync(readFileSync('web/data/centres.bin')),source=readFileSync('web/data/points.bin');
+assert.equal(centres.length,m.count*16);
+for(let i=0;i<m.count;i++)assert(source.subarray(i*20,i*20+16).equals(centres.subarray(i*16,i*16+16)));
 const ids=new Set();let triangles=0;
 for(const [key,count] of Object.entries(m.chunks)){
   const rows=json(`b${key}.json`);assert.equal(rows.length,count);
   for(const [id,z,v,tri,...walls] of rows){
     assert(!ids.has(id)&&records[id]&&records[id][3]>0);ids.add(id);
     assert(v.length>=6&&tri.length>=3&&tri.length%3===0&&walls.length&&Math.abs(z-records[id][4]-records[id][3])<.001);
+    walls.forEach(checkFoot);
     triangles+=tri.length/3;
   }
 }
 assert(m.count>0);assert.equal(ids.size,m.count);assert.equal(records.length,m.count);
 assert.equal(readFileSync('web/data/points.bin').length,20*m.count);
 console.log(`数据：${m.count} 个建筑体块 / ${Object.keys(m.chunks).length} 建筑块 / ${triangles} 屋顶三角形 / ${m.terrain.length} 地形块`);
+console.log(`轻量高程：${vertices} 个原墙脚顶点对解码地形最大误差 ${foot.toFixed(6)} m；质心及高度逐字节一致`);
+assert(foot<.01);
 const s=await serve(),origin=`http://127.0.0.1:${s.address().port}`;
 const errors=[],external=[];let browser;
 try{
   browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu']});
+  if(has('core')){
   const p=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1,serviceWorkers:'block'});
   p.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())});
   p.on('pageerror',e=>errors.push(String(e)));
@@ -176,8 +202,19 @@ try{
     assert((await compareState()).photosOnly);assert(observationRequests.some(url=>url.startsWith(base)&&url.endsWith('2019.webp')));
     console.log('子目录 /puning-3d/：页面、模型、前洋及两期相对路径影像通过');
   }finally{sub.close()}
+  }
+  if(has('journey'))await checkJourney(browser,origin+'/',errors,external);
+  if(has('mood')){
+    await checkMood(browser,origin+'/',errors,external);
+    await checkNotes(browser,origin+'/',errors,external);
+    await checkSound(browser,origin+'/',errors,external);
+  }
+  if(has('mobile'))await checkMobile(browser,errors,external);
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  console.log('控制台及页面错误 0；外网请求 0；验收通过。');
+  console.log('控制台及页面错误 0；外网请求 0；验收通过。'+(part==='all'?'':`（分段 ${part}）`));
 }finally{
-  if(errors.length||external.length)console.error({errors,external});await browser?.close();s.close();
+  if(errors.length||external.length)console.error({errors,external});
+  // Chrome 退出后 Playwright 的 close 偶尔不返回，收尾最多等 10 秒；断言失败仍会抛出并以非 0 退出。
+  await Promise.race([browser?.close(),new Promise(done=>setTimeout(done,10000))]);s.close();s.closeAllConnections();
 }
+process.exit(0);

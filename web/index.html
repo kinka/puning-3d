@@ -1,10 +1,20 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>普宁 · 三维城市图集</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head><body>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta property="og:title" content="普宁 · 四十年回前洋"><meta property="og:description" content="从普宁山水飞到前洋村，对看 1980–2020 推断切片与 2026 卫星观测。"><meta property="og:image" content="https://8.148.192.250/puning/preview.webp"><title>普宁 · 三维城市图集</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head><body>
+<div id="loading" role="status">正在打开普宁地图…</div>
+<main id="fallback" hidden><h1>普宁 · 三维城市图集</h1><p>当前浏览器无法使用 WebGL2，以下为静态预览。请用支持 WebGL2 的新版浏览器打开互动地图。</p><img alt="普宁城区基准模型俯瞰"><p>© OpenStreetMap contributors · Copernicus DEM · GBA / Zhu 等（CC BY-NC 4.0）</p></main>
 <canvas id="map" aria-label="普宁市三维地图"></canvas>
 <header class="card"><small>广东　/　揭阳　　445281</small><h1>普宁 <span>三维城市图集</span></h1><div id="status">正在读取本地模型…</div></header>
+<button id="play" class="card" hidden>▶ 播放 · 四十年回前洋</button>
+<section id="cinema" hidden>
+  <div id="caption"><div>普宁　／　四十年回前洋</div><strong id="bigYear"></strong><div id="location"></div></div>
+  <div id="legend"><div id="qualifier"></div>依据卫星数据推断<br><span id="credit">© OpenStreetMap contributors · ODbL<br>GBA / Zhu 等 · CC BY-NC 4.0　GHSL / EC JRC · CC BY 4.0<br>Copernicus DEM · Modified Copernicus Sentinel data 2026</span></div>
+  <button id="skip">跳过 ›</button><button id="explore" hidden>自己看看 →</button><div id="elapsed"></div>
+</section>
+<section class="card" id="mood"><small>氛围示意 · 专题层用白天</small><div><button data-light="day" aria-pressed="true">白天</button><button data-light="dusk" aria-pressed="false">黄昏</button><button data-light="night" aria-pressed="false">夜晚</button></div><button id="sound" aria-pressed="false" title="本地合成的风声、流水与虫鸣">环境声 · 关</button></section>
 <nav class="card"><button data-place="city">全市</button><button data-place="urban">普宁城区</button><button data-place="qilin">麒麟镇</button><button data-place="qianyang">前洋村</button></nav>
-<section class="card" id="layers"><small>图层　/　1×</small><label><input type="checkbox" checked id="land">地形</label><label><input type="checkbox" checked id="road">道路</label><label><input type="checkbox" checked id="water">水系</label><label><input type="checkbox" checked id="building">建筑</label><label title="没有高度的 OSM 补充轮廓按 6 m 拉伸"><input type="checkbox" checked id="estimated">含示意高度</label>
+<button id="menu" class="card" aria-expanded="false" aria-controls="layers">图层与说明</button>
+<section class="card" id="layers"><div id="mobileInfo">单指平移，双指缩放或旋转。</div><small>图层　/　1×</small><label><input type="checkbox" checked id="land">地形</label><label><input type="checkbox" checked id="road">道路</label><label><input type="checkbox" checked id="water">水系</label><label><input type="checkbox" checked id="building">建筑</label><label title="没有高度的 OSM 补充轮廓按 6 m 拉伸"><input type="checkbox" checked id="estimated">含示意高度</label>
 <div id="observations" hidden>
-  <small>卫星观测 · 10 m</small>
+  <small>卫星观测 · 10 m<span id="resolution"></span></small>
   <label><input type="checkbox" id="image">真彩影像</label>
   <span id="dates"></span>
   <label><input type="checkbox" id="gap"><i class="key gap"></i>源数据缺轮廓</label>
@@ -15,14 +25,23 @@
   <button id="photos" aria-pressed="false">2019 / 2026 纯影像</button>
 </div></section>
 <aside id="tools" class="card"><button id="north" title="正北朝上">N<i>▲</i></button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="tilt" title="切换俯视和斜视">俯视</button></aside>
-<div id="notice" class="card" hidden>前洋村 · 麒麟镇后山行政村，位置经当地人指认。老村有房但缺轮廓，可开启蓝色提示或对照两期影像。</div>
+<div id="notice" class="card" hidden>前洋村 · 麒麟镇后山行政村。老村有房但缺轮廓，可在图层中查看紫色斜纹提示。</div>
 <div id="pins"></div><div id="scale"></div>
 <article class="card"><small id="period">基准模型　/　约 2019</small><div><b id="count">—</b> 个建筑体块<br><span id="region">市域合计</span></div><div id="detail">GBA 高度为估算值 · 远景以点表示</div></article>
 <div id="swipe" hidden><div id="divider"></div><input id="split" type="range" min="0" max="100" value="50" aria-label="滑动年代分界"></div>
 <section id="history" class="card" hidden>
 <div id="years"></div><div id="options"><label><input type="checkbox" id="compare">滑动对比</label><span id="pair" hidden>左 <select aria-label="左侧年代" id="leftYear"></select>　<span id="leftCount"></span>　｜　右 <span id="rightYear"></span></span><span id="hint">选择年代查看推断存量</span></div>
+<div id="memory" hidden><span id="event"></span><div><label><input type="checkbox" id="vintage" checked>怀旧色调</label><span id="sources"></span></div></div>
 <div id="method" hidden>GHSL 100 m · 质心格建成面积首次达到 2020 的一半且 ≥100 m² 后保留。<br>各期都受老村缺轮廓影响。高度与路网沿用基准，非历史测绘。</div>
 <div id="explain" hidden></div>
 </section>
 <footer>© OpenStreetMap contributors · ODbL　/　Copernicus DEM GLO-30　/　GBA · Zhu 等 · CC BY-NC 4.0　/　GHSL · EC JRC · CC BY 4.0　/　Modified Copernicus Sentinel-2 data 2019, 2026<span>拖动平移　右键旋转 / 倾斜　滚轮缩放</span></footer>
-<script type="module" src="app.js"></script></body></html>
+<script type="module">
+const canvas=document.querySelector('#map');
+if(canvas.getContext('webgl2',{antialias:true,alpha:true})){
+  import('./app.js').catch(e=>{console.error(e);document.querySelector('#loading').textContent='地图加载失败，请刷新重试'});
+}else{
+  const fallback=document.querySelector('#fallback');fallback.hidden=false;
+  fallback.querySelector('img').src='preview.webp';document.body.replaceChildren(fallback);
+}
+</script></body></html>

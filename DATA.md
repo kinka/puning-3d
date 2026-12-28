@@ -26,6 +26,20 @@
 
 EPSG:32650，左上角 (369000,2603000)，10 m × 10 m，6500 列 × 4900 行，原点与地形一致。`raw/source{年}.npy` 的正整数按该年实际日期升序从 1 编号；`raw/support{年}.npy` 为可用、植被、硬质、水体观测次数。`web/data/observations/` 下两个 WebP、`zones.png`（0 空、128 旧建成缺口、255 已达标新增候选）、`summary.json`（绝对边界、取用日期、统计与最大斑块示例点），共 12,593,592 B。影像和专题数据按开关和对比侧延迟读取；默认基准不下载它们。每格 0.01 公顷，平面统计，不计算为体块。
 
+## 三期本地派生与出处（2026-12-28）
+
+- `.venv/bin/python scripts/compact.py` 以已提交的 `dem.bin`、`terrain.bin`、`model.json`、`points.bin` 和两期 WebP 为输入，不重新联网。`grid.bin`：保留市界内完整格、裁边三角顶点及三格邻域，其余清零，厘米取整后先行再列差分、little-endian int32、gzip；浏览器 DecompressionStream 解压、累加还原。只供现有裁界网格，不是新的市外 DEM。`centres.bin`：原点表每行前四个 float32 原序 gzip，面积、源键不在首屏传输。原数据仍供脚本审计。
+- `2019-small.webp`、`2026-small.webp` 为原合成图 Lanczos 缩至 2048×1544 的显示副本（约 32 m/像素），不得拿来重算统计。`zones.png`、原图、日期、口径未改；新版观测目录 13,678,184 B。`web/preview.webp` 来自本地 Chrome 1200×630 城区基准地图，隐藏界面，WebP 质量 90；仅用于分享和静态回退。`share/qianyang.mp4` 用现有场景，继承原数据署名与非商业条件。
+- `web/notes.js` 的历史小注按十年分组，不是切片同年事件或判定建筑年代的依据。仅采用事实摘要和原文链接，无外部图、音频或页面嵌入。
+
+| 历史切片 | 事件与两处核对依据 |
+|---|---|
+| 1980 | 1983 年批准将普宁县划归汕头市管辖：[国函字〔1983〕269 号，第 2 条](https://www.gdwc.gov.cn/uploadfiles/file/20170103/20170103092444_3521.pdf#page=900)；[汕头市档案馆](https://daj.shantou.gov.cn/daj/zdlyxx/202304/8011fe4bb3f346b98ef9d5ff18b0201c.shtml)（区分 1983 年批准和 1984 年 1 月管辖）。 |
+| 1990 | 1993 年普宁撤县设市：[揭阳历史沿革](https://rc.jieyang.gov.cn/front/zjjy3.jsp)；[汕尾民政区划变动资料](https://www.shanwei.gov.cn/swmz/zwgk/0700/0701/content/post_1146631.html)。 |
+| 2000 | 2006 年普宁英歌入选首批国家级非遗名录：[国务院名录第 111 项](https://zwgk.mct.gov.cn/zfxxgkml/fwzwhyc/202012/t20201206_916788.html)；[中国税务报](https://guangdong.chinatax.gov.cn/gdsw/jysw_swxw/2025-01/20/content_dfb11704634d4629b0ddb8305d68bc0c.shtml)。 |
+| 2010 | 2013 年厦深铁路通车，普宁通火车：[新华网／人民网](https://finance.people.com.cn/n/2013/1228/c70846-23967044.html)；[同期通车报道](https://news.sina.com.cn/o/2013-12-28/052129104849.shtml)。 |
+| 2020 | 2024 年春节普宁英歌在伦敦演出：[新华网](https://www.news.cn/photo/20240211/82c5d9d1e8c042ff92decb164c7a8172/c.html)；[工人日报／央视网](https://news.cctv.com/2024/06/08/ARTIz8wOENZ2xHUhAZMXqJxC240608.shtml)。 |
+
 ## 在项目根目录复跑
 
 已有数据直接 `./serve.sh`，Node 22，Chrome 支持 WebGL2；服务只绑定 127.0.0.1。重建才需要以下命令（已有原始缓存会复用，缺件才下载；从原始数据重算时保持同一套快照）。
@@ -52,7 +66,9 @@ cp node_modules/three/LICENSE web/three.LICENSE
 .venv/bin/python scripts/review.py score --first
 .venv/bin/python scripts/review.py sample
 .venv/bin/python scripts/review.py score
+.venv/bin/python scripts/compact.py
 node scripts/verify.mjs
+node scripts/film.mjs  # 可选，安装有 ffmpeg、ffprobe 时重做影片和抽帧
 ```
 
 只验收已提交版本无需下载遥感数据。新克隆先 `mkdir -p raw`、`npm ci --cache .npm --no-audit --no-fund`，确保本机装有 Google Chrome。复跑以相同源快照为准，`scripts/review.py sample` 根据种子重建图板，`score` 读取已独立填写的 `visual.csv`，**不能自动产生目视标签**。若源几何更新，需另存旧缓存、重新栅格化 `raw/foot.npy`；若样本或候选掩膜哈希不符，脚本中止，应另存原判读并重新抽样、逐点判读，不得套用旧标签。
