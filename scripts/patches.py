@@ -45,7 +45,7 @@ def features(year):
     return dict(blue=b,red=r,green=g,ndvi=ndvi,ndbi=ndbi,wet=mndwi,built=built,hard=hard,water=water,veg=veg,count=count)
 
 def core():
-    a,b,c,d=json.loads(Path('scripts/village.json').read_bytes())['box_wgs84']
+    a,b,c,d=json.loads(Path('scripts/village.json').read_bytes())['areas_wgs84'][0]
     west,south=project(a+(c-a)*.36,b);east,north=project(a+(c-a)*.66,d)
     return np.s_[round((y1-north)/10):round((y1-south)/10),round((west-x0)/10):round((east-x0)/10)]
 

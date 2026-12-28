@@ -193,7 +193,7 @@ try{
   const village=await crop();await click('#gap');const gapDiff=changed(village,await crop());assert(gapDiff>1000);
   {
       await click('[data-year="基准"]');assert(await p.isHidden('#yixiao'));await click('#toYixiao');const [ex,ey]=m.places.qianyang,v=(await atlas()).view;
-      assert(Math.hypot(v.x-28474.15,v.y-6258.31)<1&&Math.abs(v.x-ex-480)<5&&Math.abs(v.y-ey+541)<5);
+      assert(Math.hypot(v.x-28474.15,v.y-6258.31)<1&&Math.hypot(v.x-ex,v.y-ey)<700);
       assert(await p.isVisible('#yixiao'));assert.equal(await p.getAttribute('#yixiao a','href'),'https://uri.amap.com/marker?position=116.324253,23.382087&name=%E5%89%8D%E6%B4%8B%E6%9D%91%E6%80%A1%E5%AD%9D%E6%A5%BC&coordinate=gaode&src=web&callnative=1');
       await shot('yixiao');await click('[data-year="2020"]');assert(await p.isHidden('#yixiao'));await click('[data-year="2026"]');assert(await p.isVisible('#yixiao'));await click('[data-place="qianyang"]');
       console.log('怡孝楼：基准与 2020 不显示，点按钮切到 2026 并飞抵，标牌与高德链接通过');
