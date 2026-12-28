@@ -53,7 +53,7 @@ export async function checkMobile(browser,errors,external){
       await tap('#toYixiao');await fits(p);await shot('yixiao');
       assert(await p.evaluate(()=>{const a=document.querySelector('#yixiao a').getBoundingClientRect(),n=document.querySelector('#yixiao').getBoundingClientRect(),hit=document.elementFromPoint(a.x+a.width/2,a.y+a.height/2);
         return a.height>=44&&n.left>=0&&n.right<=innerWidth&&n.top>=0&&hit?.closest('#yixiao a')}),'怡孝楼标牌遮挡或越界');
-      await tap('[data-place=qianyang]');
+      await tap('[data-year="基准"]');assert(await p.isHidden('#yixiao'));await tap('[data-place=qianyang]');
       await tap('#menu');await fits(p);await tap('#menu');
       const touch=(type,...points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
       const view=()=>p.evaluate(()=>atlas.view);

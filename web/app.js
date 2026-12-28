@@ -250,6 +250,7 @@ if(!m.pilot){
   };
   $('#split').oninput=()=>dirty=true;
   for(const id of ['image','gap','change'])$('#'+id).onchange=e=>{if(e.target.checked)setMode('day');dirty=true};
+  $('#toYixiao').onclick=()=>{$('#compare').checked=false;choose(latest);go('yixiao')};
   $('#example').onclick=()=>{
     const [x,y]=summary.example.map((v,j)=>v-m.origin[j]);
     m.places.example=[x,y,zAt(x,y),1150];
@@ -330,7 +331,6 @@ const pins=[];
 // 高德 POI B0HB5AVC1L「前洋村怡孝楼」，GCJ-02 换算为 WGS84 116.319645, 23.384587 后投影。
 m.places.yixiao=[28474.15,6258.31,zAt(28474.15,6258.31),520];
 const yixiao=new T.Vector3(...m.places.yixiao.slice(0,3)).add(new T.Vector3(0,0,14));
-$('#toYixiao').onclick=()=>go('yixiao');
 for(const el of document.querySelectorAll('nav button')){
   const id=el.dataset.place;el.hidden=!m.places[id];el.onclick=()=>go(id);
   if(!el.hidden&&['urban','qilin','qianyang'].includes(id)){
@@ -488,7 +488,7 @@ function render(time){
   window.comparison={year:labels[year],leftCount,photosOnly,overlay:overlays.show.value.toArray()};
   for(const [b,p,village] of pins){const v=p.clone().project(camera);b.hidden=(village?d>12000:d<33000)||(mobile.matches&&(!village||compare||Math.abs(v.x)>.75||Math.abs(v.y)>.36))||Math.abs(v.x)>.8||Math.abs(v.y)>.7;b.style.left=(v.x+1)*50+'%';b.style.top=(1-v.y)*50+'%'}
   {const v=yixiao.clone().project(camera),s=$('#yixiao');
-    s.hidden=d>4000||compare||Math.abs(v.x)>(mobile.matches?.45:.75)||v.y>.36||v.y<-.6;
+    s.hidden=year!==latest||d>4000||compare||Math.abs(v.x)>(mobile.matches?.45:.75)||v.y>.36||v.y<-.6;
     s.style.left=(v.x+1)*50+'%';s.style.top=(1-v.y)*50+'%'}
   $('#north i').style.transform=`rotate(${angle}rad)`;$('#tilt').textContent=tilt>.2?'俯视':'斜视';
   const unit=d*.768/innerHeight,scale=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000].filter(n=>n/unit<145).at(-1)||10;
