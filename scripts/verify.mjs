@@ -77,7 +77,11 @@ try{
     await click(`[data-place="${id}"]`);const a=await atlas(),[x,y,z,d]=m.places[id];
     assert.equal(a.place,id);assert(Math.hypot(a.view.x-x,a.view.y-y,a.view.z-z)<.01&&Math.abs(a.view.d-d)<1);
     assert(a.triangles>0&&a.represented===m.count);if(id!=='city')assert(a.meshes>0);
-    if(id==='qianyang'){assert(await p.isVisible('#notice')&&/后山行政村/.test(await p.textContent('#notice')));assert(await p.locator('#pins button',{hasText:'前洋村'}).isVisible())}
+    if(id==='qianyang'){assert(await p.isVisible('#notice')&&/后山行政村/.test(await p.textContent('#notice')));assert(await p.locator('#pins button',{hasText:'前洋村'}).isVisible());
+      await shot(id);await click('#toYixiao');const [ex,ey]=m.places.qianyang,v=(await atlas()).view;
+      assert(Math.hypot(v.x-28474.15,v.y-6258.31)<1&&Math.abs(v.x-ex-480)<5&&Math.abs(v.y-ey+541)<5);
+      assert(await p.isVisible('#yixiao'));assert.equal(await p.getAttribute('#yixiao a','href'),'https://uri.amap.com/marker?position=116.324253,23.382087&name=%E5%89%8D%E6%B4%8B%E6%9D%91%E6%80%A1%E5%AD%9D%E6%A5%BC&coordinate=gaode&src=web&callnative=1');
+      await shot('yixiao');await click('[data-place="qianyang"]')}else assert(await p.isHidden('#yixiao'));
     await shot(id);console.log(`飞行 ${id}：距离 ${d} m，三维 ${a.meshes} 个建筑体块，点与面合计 ${a.represented}${id==='qianyang'?'，村名标签与说明可见':''}`);
   };
   await fly('city');
