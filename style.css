@@ -8,6 +8,19 @@ body{height:100vh}.card,footer,#scale{z-index:2}
 #options{border-top:1px solid #dce5df;margin-top:6px;padding:6px 3px 0;font-size:13px}
 #hint,#method{color:#465d59;font-size:12px}#method{line-height:1.6;margin:7px 3px 1px}
 select{font:inherit;color:inherit;border:1px solid #b3c6bf;border-radius:6px;background:white;padding:2px}
+#example{color:#8c2752;padding:3px 0;font-size:12px;text-decoration:underline}
+#observations{display:grid;gap:8px;border-top:1px solid #dce5df;padding-top:12px;min-width:155px}
+#observations span{white-space:pre-line;color:#466462;font-size:12px;margin-left:24px;line-height:1.5}
+#observations span:empty{display:none}
+.key{width:10px;height:10px;border-radius:2px}.gap{background:#007fc6}.change{background:#be3467;border-radius:50%}
+#photos{font-size:12px;padding:9px 5px;color:#114f49;background:#e0f0ea}#photos:hover,#photos[aria-pressed=true]{background:#145852;color:white}
+#explain{font-size:12px;line-height:1.6;margin:6px 3px 0;color:#294441;max-width:465px}
+#history{min-width:500px}#notice{max-width:48vw;white-space:normal;text-align:center}
+.photos article,.photos #pins,.photos #layers>label,.photos #layers>small,.photos #years,.photos #options{display:none}
+.photos #observations{border:0;padding:0}.photos #observations label,.photos #gapInfo{display:none}
+.photos #dates{margin:0}.photos #history{min-width:auto;text-align:center}.photos #explain{margin:0}
+@media(max-width:1180px){footer span{display:none}#tools{display:flex;right:12px;bottom:98px}#scale{right:22px}#layers{padding:10px;gap:7px}#history{min-width:0}#notice{font-size:11px}}
+@media(max-width:1000px){#history{width:min(520px,97vw)}#years{gap:1px}#layers{max-height:calc(100vh - 410px);overflow:auto}#tools{bottom:217px}#scale{bottom:46px}#notice{left:4px;transform:none;max-width:45vw}}
 #divider{position:absolute;top:0;bottom:0;width:3px;background:white;box-shadow:0 0 6px #112e2b70;pointer-events:none}
 #split{position:absolute;left:-20px;top:calc(50% - 20px);width:calc(100% + 40px);height:40px;background:none;appearance:none;cursor:ew-resize}
 #split::-webkit-slider-thumb{width:40px;height:40px;appearance:none;border-radius:50%;background:linear-gradient(90deg,#145852 36%,white 37% 41%,#145852 42% 58%,white 59% 63%,#145852 64%);border:3px solid white;box-shadow:0 1px 8px #112e2b70}
